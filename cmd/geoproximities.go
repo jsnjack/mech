@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"math"
 	"net/url"
 	"slices"
 
@@ -99,6 +100,12 @@ func (ex *ExpectedGeoProximity) Validate() error {
 		if _, ok := ex.definedFieldsMap[f]; !ok {
 			return fmt.Errorf("%s: mandatory field %q is not defined", ex.Name, f)
 		}
+	}
+	if math.IsNaN(ex.Longitude) || math.IsInf(ex.Longitude, 0) {
+		return fmt.Errorf("%s: field %q must be a finite number, got %v", ex.Name, "longitude", ex.Longitude)
+	}
+	if math.IsNaN(ex.Latitude) || math.IsInf(ex.Latitude, 0) {
+		return fmt.Errorf("%s: field %q must be a finite number, got %v", ex.Name, "latitude", ex.Latitude)
 	}
 	return nil
 }
