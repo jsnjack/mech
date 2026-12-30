@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -120,6 +121,46 @@ latitude: 4.56
 	}
 	if err := obj.Validate(); err != nil {
 		t.Errorf("expected no error, got %v", err)
+	}
+}
+
+func TestExpectedGeoProximity_Validate_coordinates(t *testing.T) {
+	tests := []struct {
+		name      string
+		longitude string
+		latitude  string
+		expectErr string
+	}{
+		{name: "finite", longitude: "-73.98", latitude: "40.75"},
+		{name: "zero", longitude: "0", latitude: "0"},
+		{name: "NaN longitude", longitude: ".nan", latitude: "4.56", expectErr: `test: field "longitude" must be a finite number, got NaN`},
+		{name: "Inf longitude", longitude: ".inf", latitude: "4.56", expectErr: `test: field "longitude" must be a finite number, got +Inf`},
+		{name: "negative Inf longitude", longitude: "-.inf", latitude: "4.56", expectErr: `test: field "longitude" must be a finite number, got -Inf`},
+		{name: "NaN latitude", longitude: "1.23", latitude: ".nan", expectErr: `test: field "latitude" must be a finite number, got NaN`},
+		{name: "Inf latitude", longitude: "1.23", latitude: ".inf", expectErr: `test: field "latitude" must be a finite number, got +Inf`},
+		{name: "negative Inf latitude", longitude: "1.23", latitude: "-.inf", expectErr: `test: field "latitude" must be a finite number, got -Inf`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			data := fmt.Sprintf("name: test\nlongitude: %s\nlatitude: %s\n", tt.longitude, tt.latitude)
+			var obj ExpectedGeoProximity
+			if err := yaml.Unmarshal([]byte(data), &obj); err != nil {
+				t.Fatal(err)
+			}
+			err := obj.Validate()
+			if tt.expectErr == "" {
+				if err != nil {
+					t.Errorf("expected no error, got %v", err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatal("expected error, got nil")
+			}
+			if err.Error() != tt.expectErr {
+				t.Errorf("expected error %q, got %q", tt.expectErr, err.Error())
+			}
+		})
 	}
 }
 
